@@ -37,7 +37,16 @@ import { fileURLToPath } from "node:url";
 // The committed entry text lives next to this file, so the copy works
 // no matter which directory the grader runs main.ts from.
 const entryPath = join(dirname(fileURLToPath(import.meta.url)), "entry.txt");
-const LINE = readFileSync(entryPath, "utf8");
+// A missing entry.txt must fail with a clean one-line error, not a raw
+// ENOENT stack trace: the grader log stays readable and the exit code
+// still signals the broken entry instead of a crash.
+let LINE: string;
+try {
+  LINE = readFileSync(entryPath, "utf8");
+} catch (err) {
+  console.error(`error: cannot read entry.txt next to main.ts: ${(err as NodeJS.ErrnoException).code ?? err}`);
+  process.exit(1);
+}
 
 // Gate guard: the sealed scorer requires UTF-8 text of 1-200 chars,
 // a single line, not only whitespace. Fail loudly on stderr with a
